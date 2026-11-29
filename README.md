@@ -1,8 +1,8 @@
 # borsajs
 
-**[Türkçe](README.md) | [English](README.en.md)**
+**[Türkçe](README.md) | [English](README.en.md) | [📚 Dokümantasyon Sitesi](https://mesutpiskin.github.io/borsajs/)**
 
-Türkiye finansal piyasaları için TypeScript/JavaScript veri kütüphanesi. BIST hisseleri, döviz, kripto, yatırım fonları ve ekonomik veriler için finansal veri kaynaklarından veri çeken kütüphanedir.
+Türkiye finansal piyasaları için kapsamlı TypeScript/JavaScript veri ve analiz kütüphanesi. BIST hisseleri, teknik analiz indikatörleri, backtest motoru, portföy yönetimi, canlı WebSocket akışı, TEFAS v2 fonları, EVDS v3, TCMB faizleri, Eurobond, döviz, kripto, KAP, VIOP ve ekonomik veriler tek çatı altında.
 
 ## Kurulum
 
@@ -10,28 +10,30 @@ Türkiye finansal piyasaları için TypeScript/JavaScript veri kütüphanesi. BI
 npm install borsajs
 ```
 
-## 🚀 Demo & Showcase
+## 🚀 Demo & Dokümantasyon
 
-**[Live Demo](https://borsajs-showcase.web.app/)** - Tüm özellikleri canlı olarak deneyin!
-🔗 **Demo Kaynağı:** [GitHub - borsajs-demo](https://github.com/mesutpiskin/borsajs-demo)
-
+- **📚 Dokümantasyon & API Referansı:** [mesutpiskin.github.io/borsajs](https://mesutpiskin.github.io/borsajs/)
+- **🌐 Live Demo:** [borsajs-showcase.web.app](https://borsajs-showcase.web.app/) ([Kaynak](https://github.com/mesutpiskin/borsajs-demo))
+- **📝 Değişiklik Geçmişi:** [CHANGELOG.md](CHANGELOG.md)
 
 ## İçindekiler
 
 - [Hızlı Başlangıç](#hızlı-başlangıç)
 - [API Referansı](#api-referansı)
   - [Ticker (Hisse Senedi)](#ticker-hisse-senedi)
-  - [FX (Döviz & Emtia)](#fx-döviz--emtia)
-  - [Crypto (Kripto Para)](#crypto-kripto-para)
-  - [Index (Endeksler)](#index-endeksler)
-  - [Fund (Yatırım Fonları)](#fund-yatırım-fonları)
-  - [Inflation (Enflasyon)](#inflation-enflasyon)
-  - [KAP (Kamu Aydınlatma Platformu)](#kap-kamu-aydınlatma-platformu)
-  - [EconomicCalendar (Ekonomik Takvim)](#economiccalendar-ekonomik-takvim)
-  - [Bond (Tahvil Getirileri)](#bond-tahvil-getirileri)
-  - [Screener (Hisse Tarayıcı)](#screener-hisse-tarayıcı)
-  - [VIOP (Vadeli İşlem ve Opsiyon Piyasası)](#viop-vadeli-i̇şlem-ve-opsiyon-piyasası)
-  - [Symbols (Sembol Listeleri)](#symbols-sembol-listeleri)
+  - [Technical Analysis & Heikin Ashi](#technical-analysis--heikin-ashi)
+  - [Backtest & Replay](#backtest--replay)
+  - [Portfolio (Portföy Yönetimi)](#portfolio-portföy-yönetimi)
+  - [TradingView Stream (Canlı Veri Akışı)](#tradingview-stream-canlı-veri-akışı)
+  - [Technical Scanner (Teknik Tarayıcı)](#technical-scanner-teknik-tarayıcı)
+  - [Symbol Search (Sembol Arama)](#symbol-search-sembol-arama)
+  - [Fund (TEFAS v2 Yatırım & Emeklilik Fonları)](#fund-tefas-v2-yatırım--emeklilik-fonları)
+  - [Withholding Tax (Fon Stopaj Oranları)](#withholding-tax-fon-stopaj-oranları)
+  - [EVDS v3 (TCMB Elektronik Veri Dağıtım Sistemi)](#evds-v3-tcmb-elektronik-veri-dağıtım-sistemi)
+  - [TCMB (Merkez Bankası Faiz Oranları)](#tcmb-merkez-bankası-faiz-oranları)
+  - [Eurobond (Devlet Tahvilleri & Geçmiş Fiyatlar)](#eurobond-devlet-tahvilleri--geçmiş-fiyatlar)
+  - [FX, Crypto, Index, Inflation, KAP, Calendar, Bond, Screener, VIOP](#diğer-piyasa-modülleri)
+- [Testler](#testler)
 - [Veri Kaynakları](#veri-kaynakları)
 - [Önemli Uyarılar](#️-önemli-uyarılar)
 - [Lisans](#lisans)
@@ -39,564 +41,278 @@ npm install borsajs
 ## Hızlı Başlangıç
 
 ```typescript
-import { Ticker, FX, Crypto, Fund, Inflation, symbols, cryptoSymbols } from 'borsajs';
+import {
+  Ticker, FX, Crypto, Fund, Portfolio,
+  backtest, scan, searchBist, policyRate, eurobonds,
+} from 'borsajs';
 
-// Hisse senedi
+// Hisse senedi anlık fiyat, teknik analiz & TA sinyali
 const stock = new Ticker('THYAO');
 const info = await stock.getInfo();
-// → { symbol: 'THYAO', last: 274.25, change: 5.75, changePercent: 2.14, ... }
+const ta = await stock.getTechnicals({ period: '6mo' });
+const signals = await stock.getTASignals('1d');
 
-// Döviz
-const usd = new FX('USD');
-const rate = await usd.getCurrent();
-// → { symbol: 'USD', last: 43.02, updateTime: '2026-01-02T20:59:58.000Z' }
+// TEFAS v2 fon detay & varlık dağılımı
+const fund = new Fund('TTE');
+const fundInfo = await fund.getInfo();
+const allocation = await fund.getAllocation();
 
-// Kripto
-const btc = new Crypto('BTCTRY');
-const price = await btc.getCurrent();
-// → { symbol: 'BTCTRY', last: 3839080, bid: 3839136, ask: 3840481, ... }
+// Teknik tarayıcı
+const oversold = await scan('rsi < 35 and close > sma_50', { limit: 10 });
 
-// Sembol listeleri
-const stockList = symbols();          // → ['AKBNK', 'ARCLK', 'ASELS', ...] (80 hisse)
-const cryptoList = await cryptoSymbols(); // → ['BTCTRY', 'ETHTRY', ...] (173 çift)
+// TCMB politika faizi & Eurobond
+const rate = await policyRate();
+const usdBonds = await eurobonds('USD');
 ```
 
 ## API Referansı
 
 ### Ticker (Hisse Senedi)
 
-**BIST hisselerinin anlık fiyat ve hacim verilerine saniyeler içinde ulaşın.** Ticker API, bir hisse senedinin güncel fiyatı, günlük değişimi, işlem hacmi ve OHLC (açılış-en yüksek-en düşük-kapanış) değerlerini kolayca almanızı sağlar. Teknik analiz, portföy takibi veya otomatik alım-satım stratejileri için ideal.
-
 ```typescript
 import { Ticker } from 'borsajs';
 
 const stock = new Ticker('THYAO');
 const info = await stock.getInfo();
+const history = await stock.getHistory({ period: '3mo', interval: '1d', adjust: true });
+const ha = await stock.getHeikinAshi({ period: '1mo' });
+const ta = await stock.getTechnicals({ period: '6mo' });
+const signals = await stock.getTASignals('1d'); // STRONG_BUY | BUY | NEUTRAL | SELL | STRONG_SELL
+
+// KAP entegrasyonu
+const disclosures = await stock.getDisclosures(5);
+const calendar = await stock.getCalendar();
+const details = await stock.getCompanyDetails();
 ```
 
-**Response:**
-```json
-{
-  "symbol": "THYAO",
-  "last": 274.25,
-  "open": 271,
-  "high": 274.25,
-  "low": 269.75,
-  "close": 268.5,
-  "volume": 7853192164.25,
-  "change": 5.75,
-  "changePercent": 2.14,
-  "updateTime": "2026-01-01T21:00:00.000Z",
-  "type": "stock"
-}
-```
+### Technical Analysis & Heikin Ashi
 
-### FX (Döviz & Emtia)
-
-**Döviz kurları ve emtia fiyatlarını canlı takip edin.** FX API ile USD, EUR gibi döviz kurlarının yanı sıra altın, gümüş ve ons fiyatlarına anında erişebilirsiniz. Kur takibi, döviz arbitrajı veya altın yatırım stratejileri için güvenilir veri kaynağı.
+19 adet standart ve MetaStock indikatörü (TradingView Wilder smoothing uyumlu):
+`SMA`, `EMA`, `Tilson T3`, `RSI`, `MACD`, `Bollinger Bands`, `ATR`, `Stochastic`, `OBV`, `VWAP`, `ADX`, `Supertrend`, `HHV`, `LLV`, `MOM`, `ROC`, `WMA`, `DEMA`, `TEMA` + `Heikin Ashi`.
 
 ```typescript
-import { FX, fxSymbols } from 'borsajs';
+import {
+  Ticker, TechnicalAnalyzer, addIndicators,
+  calculateRSI, calculateSupertrend, calculateTilsonT3, calculateHeikinAshi,
+} from 'borsajs';
 
-console.log(fxSymbols);
-// → ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'gram-altin', 'ceyrek-altin', ...]
+const bars = await new Ticker('THYAO').getHistory({ period: '6mo' });
+const ta = new TechnicalAnalyzer(bars);
 
-const usd = new FX('USD');
-const current = await usd.getCurrent();
+console.log(ta.latest()); // { close, sma20, ema20, rsi, macd, bbUpper, atr, adx, supertrend, ... }
+const rsi = calculateRSI(bars, 14);
+const st = calculateSupertrend(bars, 10, 3);
+const t3 = calculateTilsonT3(bars, 5, 0.7);
+const ha = calculateHeikinAshi(bars);
+const enriched = addIndicators(bars, ['rsi', 'macd', 'supertrend', 'wma']);
 ```
 
-**Response:**
-```json
-{
-  "symbol": "USD",
-  "last": 43.0237,
-  "open": 0,
-  "high": 0,
-  "low": 0,
-  "updateTime": "2026-01-02T20:59:58.000Z"
-}
-```
-
-### Crypto (Kripto Para)
-
-**Türkiye'nin en büyük kripto borsası BtcTurk'ten anlık veriler.** 173 kripto para çiftinin fiyat, hacim ve değişim bilgilerine erişin. Bitcoin, Ethereum ve diğer kripto paraların TRY karşılığını takip etmek için en hızlı yol.
+### Backtest & Replay
 
 ```typescript
-import { Crypto, cryptoSymbols } from 'borsajs';
+import { backtest, createReplay } from 'borsajs';
 
-const pairs = await cryptoSymbols('TRY');
-// → ['BTCTRY', 'ETHTRY', 'XRPTRY', ...] (173 çift)
-
-const btc = new Crypto('BTCTRY');
-const current = await btc.getCurrent();
-```
-
-**Response:**
-```json
-{
-  "symbol": "BTCTRY",
-  "last": 3839080,
-  "open": 3822360,
-  "high": 3891234,
-  "low": 3793804,
-  "bid": 3839136,
-  "ask": 3840481,
-  "volume": 36.22,
-  "change": 18121,
-  "changePercent": 0.44,
-  "timestamp": 1767432414317
-}
-```
-
-### Index (Endeksler)
-
-**BIST endekslerini gerçek zamanlı izleyin.** XU100, XU030, XBANK gibi sektör ve piyasa endekslerinin güncel değerleri ve yüzdesel değişimlerini alın. Piyasa trendlerini analiz etmek ve sektörel performansı karşılaştırmak için vazgeçilmez.
-
-```typescript
-import { Index, indexSymbols } from 'borsajs';
-
-console.log(indexSymbols);
-// → ['XU100', 'XU050', 'XU030', 'XBANK', 'XUSIN', ...]
-
-const xu100 = new Index('XU100');
-const info = await xu100.getInfo();
-```
-
-**Response:**
-```json
-{
-  "symbol": "XU100",
-  "last": 11498.38,
-  "open": 11296.52,
-  "high": 11498.38,
-  "low": 11296.52,
-  "change": 236.86,
-  "changePercent": 2.1,
-  "name": "BIST 100",
-  "type": "index"
-}
-```
-
-### Inflation (Enflasyon)
-
-**TCMB'nin resmi enflasyon verilerine doğrudan erişin.** Aylık ve yıllık TÜFE oranlarını sorgulayın veya geçmiş tarihler arasında enflasyon hesaplayın. Yatırım kararlarınızı reel getiri bazında değerlendirmek için kritik.
-
-```typescript
-import { Inflation } from 'borsajs';
-
-const inflation = new Inflation();
-const latest = await inflation.getLatest();
-const calc = await inflation.calculate(100000, '2020-01', '2024-01');
-```
-
-**Response (Latest):**
-```json
-{
-  "date": "2025-10-31",
-  "yearMonth": "11-2025",
-  "yearlyInflation": 31.07,
-  "monthlyInflation": 0.87,
-  "type": "TUFE"
-}
-```
-
-**Response (Calculate):**
-```json
-{
-  "startDate": "2020-01",
-  "endDate": "2024-01",
-  "initialValue": 100000,
-  "finalValue": 444399.15,
-  "totalYears": 4,
-  "totalChange": 344.4,
-  "avgYearlyInflation": 45.19
-}
-```
-
-### KAP (Kamu Aydınlatma Platformu)
-
-**Şirketlerin resmi açıklamalarına ve bildirimlerine tek noktadan ulaşın.** KAP API ile 731 BIST şirketinin bildirimlerini, beklenen rapor takvimlerini ve kurumsal bilgilerini sorgulayabilirsiniz. Yatırım kararlarınızı şirketlerin resmi açıklamaları ışığında alın.
-
-**Özellikler:**
-- 🏢 **731 BIST şirketi** - Tüm halka açık şirketlerin listesi ve bilgileri
-- 📢 **Anlık Bildirimler** - Şirketlerin KAP'a yaptığı tüm açıklamalar
-- 📅 **Bildirim Takvimi** - Finansal rapor ve açıklama tarihleri
-- 🏛️ **Kurumsal Bilgiler** - Sektör, pazar, web sitesi bilgileri
-
-```typescript
-import { getKapProvider } from 'borsajs';
-
-const kap = getKapProvider();
-const companies = await kap.getCompanies();
-const search = await kap.search('türk hava');
-```
-
-**Response (Companies):**
-```json
-[
-  {
-    "ticker": "THYAO",
-    "name": "TÜRK HAVA YOLLARI A.O.",
-    "city": "İSTANBUL"
-  }
-]
-```
-
-**Response (Search):**
-```json
-[
-  {
-    "ticker": "THYAO",
-    "name": "TÜRK HAVA YOLLARI A.O.",
-    "city": "İSTANBUL"
-  }
-]
-```
-
-**KAP Bildirimleri:**
-```typescript
-const disclosures = await kap.getDisclosures('THYAO', 5);
-```
-
-**Response (Disclosures):**
-```json
-[
-  {
-    "date": "29.12.2025 19:21:18",
-    "title": "Haber ve Söylentilere İlişkin Açıklama",
-    "disclosureIndex": 1530826,
-    "url": "https://www.kap.org.tr/tr/Bildirim/1530826"
-  }
-]
-```
-
-**Beklenen Bildirim Takvimi:**
-```typescript
-const calendar = await kap.getCalendar('THYAO');
-```
-
-**Response (Calendar):**
-```json
-[
-  {
-    "startDate": "01.01.2026",
-    "endDate": "11.03.2026",
-    "subject": "Finansal Rapor",
-    "period": "Yıllık",
-    "year": "2025"
-  }
-]
-```
-
-**Şirket Detayları:**
-```typescript
-const details = await kap.getCompanyDetails('THYAO');
-```
-
-**Response (Company Details):**
-```json
-{
-  "sector": "ULAŞTIRMA VE DEPOLAMA",
-  "market": "YILDIZ PAZAR",
-  "website": "www.turkishairlines.com / http://investor.turkishairlines.com"
-}
-```
-
-### EconomicCalendar (Ekonomik Takvim)
-
-**Küresel ekonomik göstergeleri ve etkinlikleri gerçek zamanlı takip edin.** EconomicCalendar API ile TR, US, EU ve diğer ülkelerin önemli ekonomik verilerini, raporlarını ve açıklamalarını önceden öğrenin. Yatırım kararlarınızı makro ekonomik göstergeler ışığında alın.
-
-```typescript
-import { EconomicCalendar, economicCalendar } from 'borsajs';
-
-const cal = new EconomicCalendar();
-const events = await cal.thisWeek();
-const highEvents = await cal.highImportance({ period: '1w' });
-
-// Convenience fonksiyonu
-const trEvents = await economicCalendar({ country: 'TR', importance: 'high' });
-```
-
-**Response:**
-```json
-[
-  {
-    "date": "2026-01-15T00:00:00.000Z",
-    "time": "10:00",
-    "country": "Türkiye",
-    "countryCode": "TR",
-    "event": "Enflasyon (YoY)",
-    "importance": "high",
-    "period": "Aralık",
-    "actual": "64.77%",
-    "forecast": "65.00%",
-    "previous": "61.98%"
-  }
-]
-```
-
-**Desteklenen Ülkeler:** TR, US, EU, DE, GB, JP, CN, FR, IT, CA, AU, CH
-
-### Bond (Tahvil Getirileri)
-
-**Türk devlet tahvillerinin getirilerini anlık izleyin.** Bond API ile 2, 5 ve 10 yıllık tahvil faizlerini ve değişimlerini takip edin. DCF hesaplamaları için risksiz getiri oranına kolayca erişin.
-
-```typescript
-import { Bond, bonds, riskFreeRate } from 'borsajs';
-
-// Tüm tahvilleri al
-const allBonds = await bonds();
-// → [{ maturity: '2Y', yield: 36.71, ... }, ...]
-
-// Belirli bir tahvil
-const bond10y = new Bond('10Y');
-const yieldRate = await bond10y.getYieldRate();
-const yieldDecimal = await bond10y.getYieldDecimal();
-
-// DCF hesaplamaları için risksiz getiri
-const rfr = await riskFreeRate();
-// → 0.2905 (29.05% için)
-```
-
-**Response (bonds):**
-```json
-[
-  {
-    "name": "TR 2 Yıllık Tahvil Faizi",
-    "maturity": "2Y",
-    "yield": 36.71,
-    "yieldDecimal": 0.3671,
-    "change": 0.17,
-    "changePct": 0.47
-  }
-]
-```
-
-### TCMB (Merkez Bankası Kurları)
-
-**TCMB faiz oranlarını ve günlük kurları doğrudan çekin.** Politika faizi, gecelik borçlanma/borç verme oranları ve geç likidite penceresi faizlerine erişin.
-
-```typescript
-import { TCMB } from 'borsajs';
-
-const tcmb = new TCMB();
-
-// Tüm faiz oranları
-const rates = await tcmb.getRates();
-// → { policy: { rate: 50, ... }, overnight: { borrowing: 47, ... }, ... }
-```
-
-**Response:**
-```json
-{
-  "policy": {
-    "date": "21.11.2024",
-    "rate": 50,
-    "change": 0
+// Strateji Backtest Motoru
+const result = await backtest(
+  'THYAO',
+  (_candle, position, indicators) => {
+    if (indicators.rsi < 35 && position === null) return 'BUY';
+    if (indicators.rsi > 70 && position === 'long') return 'SELL';
+    return 'HOLD';
   },
-  "overnight": {
-    "date": "17.01.2026",
-    "borrowing": 47,
-    "lending": 53
-  }
+  { period: '1y', capital: 100000, commission: 0.001, indicators: ['rsi'] }
+);
+
+console.log(result.summary());
+console.log({ winRate: result.winRate, sharpe: result.sharpeRatio, maxDrawdown: result.maxDrawdownPct });
+
+// Geçmiş Veri Replay
+const session = createReplay('THYAO', { period: '3mo', speed: 0 });
+for await (const candle of session.replay()) {
+  console.log(`${candle.index + 1}/${candle.total}: ${candle.close}`);
 }
 ```
 
-### Eurobond (Devlet Tahvilleri)
+### Portfolio (Portföy Yönetimi)
 
-**Türk Eurobond'larının güncel fiyat ve getirilerini izleyin.** Dolar ve Euro bazlı devlet tahvillerinin fiyatı, kupon oranı, vadesi ve getiri oranlarını sorgulayın.
-
-```typescript
-import { Eurobond } from 'borsajs';
-
-const eb = new Eurobond();
-
-// Tüm Eurobond'lar (Varsayılan USD)
-const usdBonds = await eb.getBonds('USD');
-
-// Belirli bir ISIN kodu ile detay
-const bondDetail = await eb.getBond('US900123... ');
-```
-
-**Response:**
-```json
-[
-  {
-    "isin": "US900123...",
-    "maturity": "15.01.2030",
-    "couponRate": 11.875,
-    "price": 105.5,
-    "yield": 9.5
-  }
-]
-```
-
-### Screener (Hisse Tarayıcı)
-
-**BIST hisselerini 40+ farklı kritere göre tarayın.** Screener API ile piyasa değeri, F/K oranı, temettü verimi, ROE ve daha fazla kritere göre hisse senedi bulun. 15 hazır şablon veya özel filtreler ile yatırım stratejinize uygun hisseleri keşfedin.
+BIST hisseleri, döviz/emtia, kripto ve TEFAS fonlarını tek portföyde yönetin; alış tarihi, kâr/zarar, ağırlık dengeleme (rebalance) ve JSON dışa/içe aktarım destekler.
 
 ```typescript
-import { Screener, screenStocks, sectors } from 'borsajs';
+import { Portfolio } from 'borsajs';
 
-// Hazır şablon kullan
-const highDivStocks = await screenStocks({ template: 'high_dividend' });
+const portfolio = new Portfolio('XU100');
+await portfolio.add('THYAO', 100, { cost: 280, purchaseDate: '2025-01-15' });
+await portfolio.add('USD', 1000, { cost: 36, assetType: 'fx' });
+await portfolio.add('TTE', 5000, { assetType: 'fund' });
 
-// Özel filtreler
-const customStocks = await screenStocks({
-  marketCapMin: 1000,  // Min 1000M TL
-  peMax: 15,           // Maks 15 F/K
-  dividendYieldMin: 3, // Min %3 temettü
-});
+const summary = await portfolio.getSummary();
+console.log(summary.totalValue, summary.totalPnl, summary.totalPnlPct);
 
-// Fluent API
-const screener = new Screener();
-const results = await screener
-  .addFilter('market_cap', { min: 215000 })
-  .addFilter('roe', { min: 15 })
+// Hedef ağırlıklara göre dengeleme planı
+portfolio.setTargetWeights({ THYAO: 0.5, USD: 0.25, TTE: 0.25 });
+const plan = await portfolio.rebalancePlan(0.02);
+```
+
+### TradingView Stream (Canlı Veri Akışı)
+
+```typescript
+import { createStream, setTradingViewAuth } from 'borsajs';
+
+// Opsiyonel: Gerçek zamanlı (gecikmesiz) veri için TradingView oturumu
+// setTradingViewAuth({ session: '...', authToken: '...' });
+
+const stream = createStream();
+await stream.connect();
+
+stream.on('quote', (q) => console.log(q.symbol, q.last, q.changePercent));
+stream.subscribe('THYAO');
+stream.subscribeChart('THYAO', '1m');
+
+const quote = await stream.waitForQuote('THYAO');
+stream.disconnect();
+```
+
+### Technical Scanner (Teknik Tarayıcı)
+
+```typescript
+import { TechnicalScanner, scan } from 'borsajs';
+
+// Hızlı tarama
+const matches = await scan('rsi < 35 and close > sma_50', { interval: '1d', limit: 20 });
+
+// Akıcı API
+const results = await new TechnicalScanner()
+  .setInterval('1d')
+  .addCondition('rsi < 40')
+  .addCondition('macd > signal')
+  .sortBy('volume', 'desc')
+  .setLimit(15)
   .run();
 ```
 
-**Hazır Şablonlar:** `small_cap`, `mid_cap`, `large_cap`, `high_dividend`, `high_upside`, `buy_recommendation`, `high_net_margin`, `low_pe`, `high_roe`, `high_foreign_ownership`
-
-**Filtre Kriterleri:** price, market_cap, pe, pb, ev_ebitda, dividend_yield, roe, roa, net_margin, return_1w, return_1m, foreign_ratio, upside_potential ve 30+ kriter daha.
-
-### VIOP (Vadeli İşlem ve Opsiyon Piyasası)
-
-**Türk türev piyasasını gerçek zamanlı takip edin.** Hisse senedi vadeli işlemleri, endeks vadeli işlemleri, döviz ve emtia kontratlarına anında erişin. Riskten korunma (hedging) stratejileri ve türev ürün ticareti için vazgeçilmez.
+### Symbol Search (Sembol Arama)
 
 ```typescript
-import { VIOP } from 'borsajs';
+import { search, searchBist, searchCrypto, searchForex, searchIndex, searchViop, viopContracts } from 'borsajs';
 
-const viop = new VIOP();
-
-// Tüm vadeli işlemleri al
-const futures = await viop.getFutures();
-
-// Hisse senedi vadeli işlemleri
-const stockFutures = await viop.getStockFutures();
-
-// Endeks vadeli işlemleri
-const indexFutures = await viop.getIndexFutures();
-
-// Döviz vadeli işlemleri
-const currencyFutures = await viop.getCurrencyFutures();
-
-// Emtia vadeli işlemleri
-const commodityFutures = await viop.getCommodityFutures();
-
-// Opsiyonlar
-const options = await viop.getOptions();
-
-// Belirli bir hisse için kontratlar
-const thyaoContracts = await viop.getBySymbol('THYAO');
+const banks = await searchBist('banka', 10);
+const btc = await searchCrypto('BTC', 5);
+const contracts = await viopContracts('XU030');
 ```
 
-**Response (Contract Data):**
-```json
-{
-  "code": "THYAO",
-  "contract": "THYAO0226",
-  "price": 275.5,
-  "change": 1.25,
-  "volumeTl": 15420000,
-  "volumeQty": 56000,
-  "category": "stock"
-}
-```
+### Fund (TEFAS v2 Yatırım & Emeklilik Fonları)
 
-### Symbols (Sembol Listeleri)
-
-**Tüm piyasa sembollerine tek çağrıda erişin.** Hisse senetleri, kripto paralar, dövizler ve endekslerin sembol listelerini alın. Otomatik veri çekme veya tarama algoritmaları için mükemmel başlangıç noktası.
+Yeni TEFAS v2 JSON API üzerinden yatırım (`YAT`) ve emeklilik (`EMK`) fonları, fiyat geçmişi, **JSON tabanlı varlık dağılımı**, tarama, karşılaştırma ve yönetim ücretleri:
 
 ```typescript
-import { symbols, searchSymbols, cryptoSymbols, fxSymbols, indexSymbols } from 'borsajs';
+import { Fund, searchFunds, screenFunds, compareFunds, managementFees } from 'borsajs';
 
-// Hisse sembolleri
-const stocks = symbols();           // → 80 hisse
-const banks = searchSymbols('BNK'); // → ['AKBNK', 'YKBNK', 'SKBNK']
+const found = await searchFunds('AK PORTFÖY', 5);
+const fund = new Fund('TTE');
+const info = await fund.getInfo();
+const history = await fund.getHistory({ period: '3mo' });
+const allocation = await fund.getAllocation(); // [{ code: 'hs', assetType: 'Hisse Senedi', assetName: 'Stocks', weight: 93.4 }, ...]
+const taxRate = await fund.getTaxRate('2025-08-01');
 
-// Kripto sembolleri
-const crypto = await cryptoSymbols('TRY'); // → 173 çift
+const topFunds = await screenFunds({ fundType: 'YAT', minReturn1y: 30, limit: 10 });
+const cmp = await compareFunds(['TTE', 'YAY', 'AFT']);
+const fees = await managementFees('YAT');
+```
 
-// FX sembolleri
-console.log(fxSymbols); // → 19 döviz/emtia
+### Withholding Tax (Fon Stopaj Oranları)
 
-// Endeks sembolleri
-console.log(indexSymbols); // → 19 endeks
+```typescript
+import { withholdingTaxRate, withholdingTaxTable } from 'borsajs';
+
+const rate = await withholdingTaxRate('TTE', '2025-08-01'); // 0 (Pay senedi yoğun fon)
+const table = withholdingTaxTable(); // Tüm dönem ve kategoriler
+```
+
+### EVDS v3 (TCMB Elektronik Veri Dağıtım Sistemi)
+
+```typescript
+import { EVDS, evdsCategories, evdsSearch, setEvdsKey, evdsDownload } from 'borsajs';
+
+// Katalog ve arama (API anahtarı gerektirmez)
+const categories = await evdsCategories();
+const searchRes = await evdsSearch('enflasyon');
+
+// Zaman serisi verisi (https://evds3.tcmb.gov.tr -> BENİM SAYFAM ücretsiz API anahtarı)
+setEvdsKey(process.env.EVDS_API_KEY!);
+const usdSeries = await evdsDownload('TP.DK.USD.A', {
+  start: '2025-01-01',
+  end: '2025-12-31',
+  frequency: 'monthly',
+  aggregation: 'avg',
+});
+```
+
+### TCMB (Merkez Bankası Faiz Oranları)
+
+```typescript
+import { TCMB, policyRate } from 'borsajs';
+
+const currentPolicy = await policyRate(); // örn. 36
+const tcmb = new TCMB();
+const allRates = await tcmb.getAllRates();
+const history = await tcmb.getRateHistory('policy');
+```
+
+### Eurobond (Devlet Tahvilleri & Geçmiş Fiyatlar)
+
+```typescript
+import { Eurobond, eurobonds } from 'borsajs';
+
+const usdBonds = await eurobonds('USD');
+const bond = new Eurobond('US900123CL22');
+const detail = await bond.getInfo();
+const history = await bond.getHistory({ period: '1mo' });
+```
+
+### Diğer Piyasa Modülleri
+
+- **FX (`FX`, `fxSymbols`)**: doviz.com döviz kurları, altın ve emtialar.
+- **Crypto (`Crypto`, `cryptoPairs`, `cryptoSymbols`)**: BtcTurk 170+ kripto para çifti.
+- **Index (`Index`, `indices`, `indexSymbols`)**: XU100, XU030, XBANK vb. BIST endeksleri.
+- **Inflation (`Inflation`)**: TCMB TÜFE verileri ve enflasyon hesaplayıcı.
+- **KAP (`getKapProvider`)**: 730+ BIST şirketi, bildirimler, rapor takvimi ve kurumsal bilgiler.
+- **EconomicCalendar (`EconomicCalendar`, `economicCalendar`)**: Küresel ekonomik takvim.
+- **Bond (`Bond`, `bonds`, `riskFreeRate`)**: 2Y, 5Y, 10Y Türk devlet tahvili getirileri ve DCF risksiz getiri oranı.
+- **Screener (`Screener`, `screenStocks`, `sectors`)**: İş Yatırım 40+ kriterli hisse tarayıcı.
+- **VIOP (`VIOP`)**: Hisse, endeks, döviz, emtia vadeli işlem ve opsiyon kontratları.
+
+## Testler
+
+```bash
+# Birim testleri (hızlı, çevrimdışı)
+npm test
+
+# Canlı API entegrasyon doğrulaması
+npm run test:live
+
+# TypeScript derleme
+npm run build
 ```
 
 ## Veri Kaynakları
 
-Bu kütüphane aşağıdaki kamuya açık veri kaynaklarından yararlanmaktadır:
-
-| Modül | Kaynak | Web Sitesi | Açıklama |
-|-------|--------|------------|----------|
-| Ticker | TradingView | [tradingview.com](https://www.tradingview.com/) | Hisse senedi verileri |
-| Index | Paratic | [paratic.com](https://www.paratic.com/) | BIST endeksleri |
-| FX | doviz.com | [doviz.com](https://www.doviz.com/) | Döviz kurları, altın, emtia |
-| Crypto | BtcTurk | [btcturk.com](https://www.btcturk.com/) | Kripto para verileri |
-| Fund | TEFAS | [tefas.gov.tr](https://www.tefas.gov.tr/) | Yatırım fonu verileri |
-| Inflation | TCMB | [tcmb.gov.tr](https://www.tcmb.gov.tr/) | Enflasyon verileri |
-| KAP | KAP | [kap.org.tr](https://www.kap.org.tr/) | Şirket bilgileri |
-| TCMB | TCMB | [tcmb.gov.tr](https://www.tcmb.gov.tr/) | Merkez Bankası kurları |
-| Eurobond | Ziraat | [ziraatbank.com.tr](https://www.ziraatbank.com.tr/) | Eurobond verileri |
-| EconomicCalendar | doviz.com | [doviz.com](https://www.doviz.com/) | Ekonomik takvim |
-| Bond | doviz.com | [doviz.com](https://www.doviz.com/) | Tahvil getirileri |
-| Screener | İş Yatırım | [isyatirim.com.tr](https://www.isyatirim.com.tr/) | Hisse tarama |
-| VIOP | İş Yatırım | [isyatirim.com.tr](https://www.isyatirim.com.tr/) | Vadeli işlem ve opsiyon |
-
-## ⚠️ Önemli: Tarayıcı Kullanımı
-
-**borsajs, Node.js backend ortamları için tasarlanmıştır.** 
-
-Browser'da (React, Vue, Angular vb. frontend uygulamalarında) doğrudan kullanım **CORS (Cross-Origin Resource Sharing)** hataları verecektir çünkü finansal veri kaynakları CORS header'ları sunmamaktadır.
-
-### ✅ Desteklenen Ortamlar
-- Node.js backend uygulamaları
-- Express.js, Fastify, NestJS vb. server-side framework'ler
-- Serverless functions (AWS Lambda, Vercel Functions, Firebase Functions)
-- CLI araçları ve scriptler
-
-### ❌ Desteklenmeyen Ortamlar
-- React, Vue, Angular gibi browser-based uygulamalar (doğrudan kullanım)
-- Client-side JavaScript (direkt browser'da çalışan kod)
-
-### 🔧 Browser'da Kullanım İçin Çözümler
-
-Eğer browser uygulamasında kullanmanız gerekiyorsa:
-
-1. **Backend API Oluşturun (Önerilen)**
-   ```typescript
-   // Backend (Node.js/Express)
-   app.get('/api/ticker/:symbol', async (req, res) => {
-     const ticker = new Ticker(req.params.symbol);
-     const data = await ticker.getInfo();
-     res.json(data);
-   });
-   
-   // Frontend
-   const response = await fetch('/api/ticker/THYAO');
-   const data = await response.json();
-   ```
-
-2. **CORS Proxy Kullanın**
-   - Kendi proxy sunucunuzu kurun
-   - ⚠️ Ücretsiz public proxy'ler güvenilir değildir
-
-3. **Serverless Function Kullanın**
-   - Vercel Functions, Netlify Functions, Firebase Functions
-   - Her request için ayrı function oluşturun
-
+| Modül | Kaynak | Açıklama |
+|-------|--------|----------|
+| Ticker / Stream / Search / Scanner | [TradingView](https://www.tradingview.com/) | Hisse verisi, canlı akış, sembol arama, teknik tarayıcı |
+| Fund (TEFAS v2) | [TEFAS](https://www.tefas.gov.tr/) | Yatırım & emeklilik fonları, varlık dağılımı, ücretler |
+| EVDS / TCMB / Inflation | [TCMB](https://www.tcmb.gov.tr/) | EVDS v3 zaman serileri, politika faizi, TÜFE |
+| Eurobond | [Ziraat Bankası](https://www.ziraatbank.com.tr/) | Türk Eurobond fiyatları, getirileri ve günlük geçmişi |
+| Index | [Paratic](https://www.paratic.com/) | BIST endeksleri |
+| FX / Calendar / Bond | [doviz.com](https://www.doviz.com/) | Döviz, altın, ekonomik takvim, tahvil getirileri |
+| Crypto | [BtcTurk](https://www.btcturk.com/) | Kripto para verileri |
+| KAP | [KAP](https://www.kap.org.tr/) | Şirket bildirimleri ve kurumsal bilgiler |
+| Screener / VIOP | [İş Yatırım](https://www.isyatirim.com.tr/) | Hisse tarama ve türev kontratları |
 
 ## ⚠️ Önemli Uyarılar
 
-### Ticari Kullanım
-**Bu kütüphane yalnızca kişisel ve eğitim amaçlı kullanım için tasarlanmıştır.**
-
-Ticari kullanım için ilgili veri kaynağı sağlayıcılarından açık izin almanız gerekmektedir.
-
-### Referans Proje
-Bu proje, [borsapy](https://github.com/saidsurucu/borsapy) Python kütüphanesinden ilham alınarak TypeScript'e port edilmiştir.
+- **Node.js Ortamı:** `borsajs`, Node.js backend / CLI / serverless ortamları için tasarlanmıştır. Tarayıcıdan doğrudan çağrılar veri kaynaklarının CORS kısıtlamalarına takılır.
+- **Ticari Kullanım:** Yalnızca kişisel ve eğitim amaçlıdır. Ticari kullanım için ilgili veri sağlayıcılardan izin alınmalıdır.
+- **Referans Proje:** Bu proje, [borsapy](https://github.com/saidsurucu/borsapy) Python kütüphanesinden ilham alınarak TypeScript'e port edilmiştir.
 
 ## Lisans
 

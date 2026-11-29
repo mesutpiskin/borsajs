@@ -4,7 +4,7 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Cache, getCache } from '../cache.js';
 
-export interface ProviderOptions { timeout?: number; cache?: Cache; }
+export interface ProviderOptions { timeout?: number; cache?: Cache; headers?: Record<string, string>; }
 
 export abstract class BaseProvider {
     protected readonly client: AxiosInstance;
@@ -17,8 +17,11 @@ export abstract class BaseProvider {
     };
 
     constructor(options: ProviderOptions = {}) {
-        const { timeout = 30000, cache } = options;
-        this.client = axios.create({ timeout, headers: BaseProvider.DEFAULT_HEADERS });
+        const { timeout = 30000, cache, headers } = options;
+        this.client = axios.create({
+            timeout,
+            headers: { ...BaseProvider.DEFAULT_HEADERS, ...headers },
+        });
         this.cache = cache ?? getCache();
     }
 

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>borsajs v0.4.0 — Turkish Financial Markets Library for TypeScript/JS</title>
+  <meta name="description" content="TypeScript/JavaScript library for BIST stocks, technical analysis, backtesting, portfolio management, TEFAS v2, EVDS v3, TCMB, Eurobond, FX, Crypto, KAP, VIOP." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span>📈 borsajs</span>
+      <span class="badge">v0.4.0</span>
+    </a>
+    <div class="topbar-actions">
+      <input id="searchInput" class="search-input" type="search" placeholder="Search API / module..." aria-label="Search modules" />
+      <button id="langBtn" class="btn" title="Switch language">EN</button>
+      <a class="btn" href="https://borsajs-showcase.web.app/" target="_blank" rel="noopener">Live Demo</a>
+      <a class="btn primary" href="https://github.com/mesutpiskin/borsajs" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav id="sidebarNav"></nav>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <h1 data-tr="Türkiye Finansal Piyasaları için TypeScript/JS Kütüphanesi"
+            data-en="TypeScript/JS Library for Turkish Financial Markets">
+          Türkiye Finansal Piyasaları için TypeScript/JS Kütüphanesi
+        </h1>
+        <p data-tr="BIST hisseleri, 19 teknik analiz ve MetaStock indikatörü, backtest motoru, çoklu varlık portföy yönetimi, canlı TradingView WebSocket akışı, TEFAS v2, EVDS v3, TCMB faizleri, Eurobond, KAP, VIOP ve daha fazlası."
+           data-en="BIST stocks, 19 technical & MetaStock indicators, backtest engine, multi-asset portfolio management, live TradingView WebSocket streaming, TEFAS v2, EVDS v3, TCMB rates, Eurobonds, KAP, VIOP, and more.">
+          BIST hisseleri, 19 teknik analiz ve MetaStock indikatörü, backtest motoru, çoklu varlık portföy yönetimi, canlı TradingView WebSocket akışı, TEFAS v2, EVDS v3, TCMB faizleri, Eurobond, KAP, VIOP ve daha fazlası.
+        </p>
+
+        <div class="install-box">
+          <code>npm install borsajs</code>
+          <button id="copyInstallBtn" class="btn" style="padding:4px 10px;font-size:0.78rem;">Copy</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card">
+            <strong>20+</strong>
+            <span data-tr="Piyasa & Analiz Modülü" data-en="Market & Analytics Modules">Piyasa & Analiz Modülü</span>
+          </div>
+          <div class="stat-card">
+            <strong>19</strong>
+            <span data-tr="Teknik & MetaStock İndikatörü" data-en="Technical & MetaStock Indicators">Teknik & MetaStock İndikatörü</span>
+          </div>
+          <div class="stat-card">
+            <strong>TEFAS v2 + EVDS v3</strong>
+            <span data-tr="Güncel Resmi JSON API" data-en="Modern JSON APIs">Güncel Resmi JSON API</span>
+          </div>
+          <div class="stat-card">
+            <strong>TypeScript</strong>
+            <span data-tr="Tam Tip Desteği (ESM)" data-en="Full Type Definitions (ESM)">Tam Tip Desteği (ESM)</span>
+          </div>
+        </div>
+      </section>
+
+      <div id="modulesContainer"></div>
+    </main>
+  </div>
+
+  <footer>
+    <p>
+      <strong>borsajs</strong> — Apache 2.0 License ·
+      <a href="https://github.com/mesutpiskin/borsajs" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://www.npmjs.com/package/borsajs" target="_blank" rel="noopener">npm</a> ·
+      <span data-tr="Referans proje:" data-en="Inspired by:">Referans proje:</span>
+      <a href="https://github.com/saidsurucu/borsapy" target="_blank" rel="noopener">borsapy</a>
+    </p>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

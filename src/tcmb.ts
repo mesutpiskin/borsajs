@@ -1,45 +1,53 @@
+/**
+ * TCMB (Central Bank of the Republic of Turkey) interest rates interface.
+ */
+import {
+    getTCMBRatesProvider,
+    TCMBRatesProvider,
+    TCMBPolicyRate,
+    TCMBCorridorRate,
+    TCMBAllRateEntry,
+    TCMBRateEntry,
+    TCMBRateType,
+} from './providers/tcmb-rates.js';
 
-import { getTCMBRatesProvider, TCMBRatesProvider } from './providers/tcmb-rates.js'; 
+export type { TCMBPolicyRate, TCMBCorridorRate, TCMBAllRateEntry, TCMBRateEntry, TCMBRateType };
 
-// Re-export types if needed, but for now we just wrap the providers
 export class TCMB {
     private ratesProvider: TCMBRatesProvider;
-    // We can also include the inflation provider here if we want a unified TCMB class,
-    // but the task specifically mentioned porting rates. 
-    // Existing Inflation class uses TCMBProvider directly.
-    // Let's focus on Rates for this new class or check if we should merge.
-    // The plan said "Implement src/tcmb.ts ... wrapping the providers".
-    // So let's expose the rates methods here.
 
     constructor() {
         this.ratesProvider = getTCMBRatesProvider();
     }
 
-    /**
-     * Get current 1-week repo rate (policy rate).
-     */
-    public async getPolicyRate() {
+    /** Get current 1-week repo rate (policy rate). */
+    public async getPolicyRate(): Promise<TCMBPolicyRate> {
         return this.ratesProvider.getPolicyRate();
     }
 
-    /**
-     * Get overnight (O/N) corridor rates.
-     */
-    public async getOvernightRates() {
+    /** Get overnight (O/N) corridor rates. */
+    public async getOvernightRates(): Promise<TCMBCorridorRate> {
         return this.ratesProvider.getOvernightRates();
     }
 
-    /**
-     * Get late liquidity window (LON) rates.
-     */
-    public async getLateLiquidityRates() {
+    /** Get late liquidity window (LON) rates. */
+    public async getLateLiquidityRates(): Promise<TCMBCorridorRate> {
         return this.ratesProvider.getLateLiquidityRates();
     }
 
-    /**
-     * Get all current TCMB interest rates.
-     */
-    public async getAllRates() {
+    /** Get all current TCMB interest rates. */
+    public async getAllRates(): Promise<TCMBAllRateEntry[]> {
         return this.ratesProvider.getAllRates();
     }
+
+    /** Get historical interest rates for a given rate type (descending by date). */
+    public async getRateHistory(rateType: TCMBRateType = 'policy'): Promise<TCMBRateEntry[]> {
+        return this.ratesProvider.getRateHistory(rateType);
+    }
+}
+
+/** Convenience function to get the current TCMB 1-week repo policy rate (%). */
+export async function policyRate(): Promise<number | null> {
+    const res = await getTCMBRatesProvider().getPolicyRate();
+    return res.lending;
 }
