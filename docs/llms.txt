@@ -1,0 +1,46 @@
+# borsajs — LLM & AI Agent Reference (`llms.txt`)
+
+> Comprehensive TypeScript/JavaScript SDK for Turkish financial markets (`borsajs` v0.4.0).
+> ESM-only (`"type": "module"`), Node.js >= 18. Not for direct browser use due to upstream CORS.
+
+## Installation
+```bash
+npm install borsajs
+```
+
+## Runtime Rules for AI Agents
+1. **Server-side only:** Run `borsajs` in Node.js (Express, Fastify, Next.js Route Handlers/Server Actions, NestJS, CLI, AWS Lambda/Vercel/Cloudflare Node runtime). Never call directly from browser bundles.
+2. **Async API:** Network calls return `Promise<T>`. Pure calculation helpers (`calculateRSI`, `calculateHeikinAshi`, `withholdingTaxTable`, `parseCondition`) are synchronous.
+3. **ESM imports:** Use `import { ... } from 'borsajs'`.
+4. **Error handling:** Catch `BorsajsError`, `APIError`, `DataNotAvailableError`, `TickerNotFoundError`, `RateLimitError`.
+
+## Core Imports Quick Reference
+```ts
+import {
+  // Market Assets
+  Ticker, Tickers, download, FX, Crypto, cryptoPairs, Fund, Index, indices,
+  // Search & Scanning
+  search, searchBist, searchCrypto, searchForex, searchIndex, searchViop, viopContracts,
+  TechnicalScanner, scan, Screener, screenStocks, sectors, stockIndices,
+  // Real-Time WebSocket
+  TradingViewStream, createStream, setTradingViewAuth,
+  // Technical Analysis & Charts
+  TechnicalAnalyzer, addIndicators, calculateHeikinAshi,
+  calculateSMA, calculateEMA, calculateTilsonT3, calculateRSI, calculateMACD,
+  calculateBollingerBands, calculateATR, calculateStochastic, calculateOBV,
+  calculateVWAP, calculateADX, calculateSupertrend,
+  calculateHHV, calculateLLV, calculateMOM, calculateROC, calculateWMA, calculateDEMA, calculateTEMA,
+  // Backtest, Replay & Portfolio
+  Backtest, backtest, ReplaySession, createReplay, Portfolio,
+  // TEFAS v2 & Tax
+  searchFunds, screenFunds, compareFunds, managementFees,
+  withholdingTaxRate, withholdingTaxTable,
+  // Macro, TCMB, EVDS v3, Bonds, Eurobonds, KAP, VIOP
+  EVDS, evdsCategories, evdsSearch, evdsSeries, evdsDownload, setEvdsKey,
+  TCMB, policyRate, Eurobond, eurobonds, Bond, bonds, riskFreeRate,
+  Inflation, EconomicCalendar, economicCalendar, VIOP, getKapProvider,
+  // Symbols & Exceptions
+  symbols, searchSymbols, cryptoSymbols, fxSymbols, indexSymbols,
+  BorsajsError, APIError, DataNotAvailableError,
+} from 'borsajs';
+```
