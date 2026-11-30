@@ -1,7 +1,7 @@
 {
     "name": "borsajs",
-    "version": "0.3.0",
-    "description": "Türkiye financial markets data library, BIST stocks, KAP,VIOP, forex, crypto, investment funds, and more",
+    "version": "0.4.0",
+    "description": "Türkiye financial markets data library, BIST stocks, KAP, VIOP, EVDS, TEFAS, technical analysis, backtest, portfolio, forex, crypto, and more",
     "type": "module",
     "main": "dist/index.js",
     "types": "dist/index.d.ts",
@@ -14,7 +14,8 @@
     "scripts": {
         "build": "tsc",
         "dev": "tsc --watch",
-        "test": "npx tsx test/demo.ts",
+        "test": "npx tsx --test test/unit.test.ts",
+        "test:live": "npx tsx test/demo.ts",
         "prepublishOnly": "npm run build"
     },
     "keywords": [
