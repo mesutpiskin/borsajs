@@ -1,5 +1,30 @@
 const MODULES = [
   {
+    id: 'ai-agent',
+    group: 'AI & LLM',
+    titleTr: '🤖 AI Agent Prompt & llms.txt',
+    titleEn: '🤖 AI Agent Prompt & llms.txt',
+    badge: 'New v0.4',
+    descTr: 'Claude Code, Cursor, GitHub Copilot, Windsurf ve LLM ajanlarınız için tek tıkla kopyalanabilir sistem promptu ve makine-okunabilir llms.txt referansı.',
+    descEn: 'One-click copyable system prompt for Claude Code, Cursor, GitHub Copilot, Windsurf, and custom LLM agents, plus machine-readable llms.txt reference.',
+    exports: ['llms.txt', 'Node.js >= 18', 'ESM Only', 'Server-Side'],
+    code: `You are integrating \`borsajs\` (v0.4.0), the TypeScript/JavaScript SDK for Turkish financial markets (BIST stocks, TEFAS v2 funds, TCMB EVDS v3, VIOP, KAP, Eurobonds, Forex, Crypto, Technical Analysis, Backtesting, and Portfolio Management).
+
+Rules:
+1. SERVER-SIDE ONLY (Node.js >= 18, Next.js Route Handlers/Server Actions, Express/Fastify/NestJS, CLI). Never call directly from browser code due to upstream CORS.
+2. ESM IMPORTS: import { Ticker, Fund, Portfolio, backtest, scan, createStream, policyRate, eurobonds } from 'borsajs';
+3. ASYNC vs SYNC: Network calls return Promise<T>. Pure math helpers (calculateRSI, calculateHeikinAshi, withholdingTaxTable, TechnicalAnalyzer) are synchronous.
+4. ERRORS: Catch BorsajsError, APIError, DataNotAvailableError, TickerNotFoundError, RateLimitError.
+
+Core Patterns:
+- Stock & TA: const s = new Ticker('THYAO'); await s.getInfo(); await s.getHistory({ period: '6mo' }); await s.getTechnicals(); await s.getTASignals('1d');
+- Scanner & Search: await scan('rsi < 35 and close > sma_50'); await searchBist('banka');
+- Backtest: await backtest('THYAO', (c, pos, ind) => ind.rsi < 35 && !pos ? 'BUY' : ind.rsi > 70 && pos ? 'SELL' : 'HOLD', { period: '1y' });
+- Portfolio: const p = new Portfolio('XU100'); await p.add('THYAO', 100, { cost: 280 }); await p.getSummary();
+- TEFAS v2 & Tax: const f = new Fund('TTE'); await f.getInfo(); await f.getAllocation(); await f.getTaxRate('2025-08-01');
+- Macro & EVDS v3: await policyRate(); await eurobonds('USD'); await evdsCategories();`,
+  },
+  {
     id: 'ticker',
     group: 'Market Data',
     titleTr: 'Ticker (BIST Hisseleri)',
@@ -241,7 +266,7 @@ function render() {
   document.getElementById('langBtn').textContent = currentLang === 'tr' ? 'EN' : 'TR';
 
   // Render sidebar grouped
-  const groups = ['Market Data', 'Analytics', 'Real-Time', 'Funds & Macro'];
+  const groups = ['AI & LLM', 'Market Data', 'Analytics', 'Real-Time', 'Funds & Macro'];
   navEl.innerHTML = groups
     .map((g) => {
       const items = filtered.filter((m) => m.group === g);

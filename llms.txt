@@ -1,0 +1,178 @@
+# borsajs — LLM & AI Agent Reference (`llms.txt`)
+
+> Comprehensive TypeScript/JavaScript SDK for Turkish financial markets (`borsajs` v0.4.0).
+> ESM-only (`"type": "module"`), Node.js >= 18. Not for direct browser use due to upstream CORS.
+
+## Installation
+```bash
+npm install borsajs
+```
+
+## Runtime Rules for AI Agents
+1. **Server-side only:** Run `borsajs` in Node.js (Express, Fastify, Next.js Route Handlers/Server Actions, NestJS, CLI, AWS Lambda/Vercel/Cloudflare Node runtime). Never call directly from browser bundles.
+2. **Async API:** Network calls return `Promise<T>`. Pure calculation helpers (`calculateRSI`, `calculateHeikinAshi`, `withholdingTaxTable`, `parseCondition`) are synchronous.
+3. **ESM imports:** Use `import { ... } from 'borsajs'`.
+4. **Error handling:** Catch `BorsajsError`, `APIError`, `DataNotAvailableError`, `TickerNotFoundError`, `RateLimitError`.
+
+## Complete Export & Signature Map
+
+### 1. BIST Stocks & Multi-Ticker (`Ticker`, `Tickers`, `download`)
+```ts
+const stock = new Ticker('THYAO'); // strips .IS / .E automatically
+await stock.getInfo(); // -> TickerInfo { symbol, last, change, changePercent, open, high, low, prevClose, volume, bid, ask, timestamp, description, currency, type: 'stock' }
+await stock.getHistory({ period: '3mo', interval: '1d', start?: Date, end?: Date, adjust?: boolean }); // -> TradingViewBar[] { time, open, high, low, close, volume }
+await stock.getHeikinAshi({ period: '1mo', interval: '1d' }); // -> HeikinAshiBar[] { time, haOpen, haHigh, haLow, haClose, volume }
+await stock.getTechnicals({ period: '6mo', interval: '1d' }); // -> TechnicalAnalyzer
+await stock.getTASignals('1d'); // -> TASignalsResult { summary: { recommendation, buy, sell, neutral }, oscillators, movingAverages }
+await stock.getDisclosures(10); // -> Disclosure[] { date, title, disclosureIndex, url }
+await stock.getCalendar(); // -> CalendarEvent[] { startDate, endDate, subject, period, year }
+await stock.getCompanyDetails(); // -> CompanyDetails { sector, market, website }
+
+await download(['THYAO', 'GARAN'], { period: '1mo', interval: '1d' });
+```
+- Valid `period`: `'1d' | '5d' | '1mo' | '3mo' | '6mo' | '1y' | '2y' | '5y' | '10y' | 'ytd' | 'max'`
+- Valid `interval`: `'1m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1d' | '1wk' | '1mo'`
+
+### 2. Technical Analysis & Charts (`TechnicalAnalyzer`, 19 Indicators, Heikin Ashi)
+```ts
+const ta = new TechnicalAnalyzer(bars); // bars: OHLCBar[]
+ta.latest(); // -> { close, sma20, ema20, rsi, macd, macdSignal, macdHistogram, bbUpper, bbMiddle, bbLower, atr, adx, supertrend, supertrendDirection }
+ta.sma(20); ta.ema(20); ta.tilsonT3(5, 0.7); ta.rsi(14);
+ta.macd(12, 26, 9); // -> MACDPoint[] { macd, signal, histogram }
+ta.bollingerBands(20, 2); // -> BollingerBandPoint[] { upper, middle, lower }
+ta.atr(14); ta.stochastic(14, 3); ta.obv(); ta.vwap(); ta.adx(14);
+ta.supertrend(10, 3.0); // -> SupertrendPoint[] { supertrend, direction: 1 | -1, upper, lower }
+// MetaStock indicators:
+ta.hhv(14); ta.llv(14); ta.mom(10); ta.roc(10); ta.wma(20); ta.dema(20); ta.tema(20);
+ta.heikinAshi();
+
+// Pure functions:
+calculateSMA(bars, 20); calculateEMA(bars, 20); calculateTilsonT3(bars, 5, 0.7);
+calculateRSI(bars, 14); calculateMACD(bars); calculateBollingerBands(bars);
+calculateATR(bars, 14); calculateStochastic(bars); calculateOBV(bars);
+calculateVWAP(bars); calculateADX(bars, 14); calculateSupertrend(bars, 10, 3);
+calculateHHV(bars, 14); calculateLLV(bars, 14); calculateMOM(bars, 10);
+calculateROC(bars, 10); calculateWMA(bars, 20); calculateDEMA(bars, 20); calculateTEMA(bars, 20);
+calculateHeikinAshi(bars);
+addIndicators(bars, ['sma', 'ema', 'rsi', 'macd', 'bb', 'atr', 'supertrend', 't3', 'wma']);
+```
+
+### 3. Strategy Backtest & Historical Replay (`backtest`, `Backtest`, `createReplay`)
+```ts
+const res = await backtest(
+  'THYAO',
+  (candle, position, ind) => {
+    if (ind.rsi < 35 && position === null) return 'BUY';
+    if (ind.rsi > 70 && position === 'long') return 'SELL';
+    return 'HOLD';
+  },
+  { period: '1y', interval: '1d', capital: 100000, commission: 0.001, indicators: ['rsi'], bars?: preloadedBars }
+);
+// res properties: finalEquity, netProfit, netProfitPct, buyHoldReturnPct, totalTrades, winningTrades, losingTrades, winRate, profitFactor, avgTrade, maxDrawdownPct, sharpeRatio, sortinoRatio, trades, equityCurve, drawdownCurve, summary()
+
+const session = createReplay('THYAO', { period: '3mo', speed: 0 });
+for await (const candle of session.replay()) { /* candle.index, candle.total, candle.progress, candle.close */ }
+```
+
+### 4. Multi-Asset Portfolio (`Portfolio`)
+```ts
+const p = new Portfolio('XU100');
+await p.add('THYAO', 100, { cost: 280, purchaseDate: '2025-01-15' }); // auto-detects 'stock'
+await p.add('USD', 1000, { cost: 36, assetType: 'fx' });
+await p.add('BTCTRY', 0.1, { assetType: 'crypto' });
+await p.add('TTE', 5000, { assetType: 'fund' });
+
+const summary = await p.getSummary(); // { totalValue, totalCost, totalPnl, totalPnlPct, holdings: HoldingValuation[] }
+p.setTargetWeights({ THYAO: 0.5, USD: 0.2, BTCTRY: 0.15, TTE: 0.15 });
+const plan = await p.rebalancePlan(0.02); // RebalanceAction[] { symbol, action: 'BUY'|'SELL'|'HOLD', deltaShares, deltaValue, drift }
+await p.rebalance(0.02);
+const json = p.toJSON();
+const restored = Portfolio.fromJSON(json);
+```
+
+### 5. Real-Time Streaming, Technical Scanner & Symbol Search
+```ts
+// WebSocket Streaming
+const stream = createStream({ exchange: 'BIST', autoReconnect: true });
+await stream.connect();
+stream.subscribe('THYAO');
+stream.subscribeChart('THYAO', '1m');
+stream.on('quote', (q) => {});
+stream.on('candle', ({ key, bar }) => {});
+const quote = await stream.waitForQuote('THYAO', 8000);
+stream.disconnect();
+
+// Technical Scanner
+const hits = await scan('rsi < 35 and close > sma_50', { interval: '1d', limit: 20, sortBy: 'volume', sortOrder: 'desc' });
+// Or fluent: new TechnicalScanner().addCondition('rsi < 40').addCondition('macd > signal').run()
+
+// Multi-Market Symbol Search
+await search('garanti');
+await searchBist('banka', 10);
+await searchCrypto('BTC', 10);
+await searchForex('USD', 10);
+await searchIndex('XU', 10);
+await searchViop('THYAO', 10);
+await viopContracts('XU030');
+```
+
+### 6. TEFAS v2 Funds & Withholding Tax (Stopaj)
+```ts
+const fund = new Fund('TTE'); // supports 'YAT' (mutual) and 'EMK' (pension) auto-detection
+await fund.getInfo(); // -> FundInfo { fundCode, name, price, fundSize, investorCount, category, riskValue, dailyReturn, return1m..return5y, isin, kapLink, ... }
+await fund.getHistory({ period: '3mo' }); // -> FundHistoryData[] { date, price }
+await fund.getAllocation(); // -> FundAllocationItem[] { date, code, assetType, assetName, weight }
+await fund.getTaxRate('2025-08-01'); // -> decimal rate e.g. 0, 0.15, 0.175
+
+await searchFunds('teknoloji', 10);
+await screenFunds({ fundType: 'YAT', minReturn1y: 30, limit: 20 });
+await compareFunds(['TTE', 'YAY', 'AFT']);
+await managementFees('YAT');
+
+await withholdingTaxRate('TTE', '2025-08-01');
+withholdingTaxTable(); // -> WithholdingTaxTableRow[]
+```
+
+### 7. EVDS v3, TCMB Interest Rates, Eurobond, Bond, Inflation, Calendar
+```ts
+// EVDS v3 (TCMB Electronic Data Distribution System)
+await evdsCategories(); // anonymous
+await evdsSearch('enflasyon'); // anonymous
+setEvdsKey(process.env.EVDS_API_KEY!); // required for time-series download
+await evdsDownload('TP.DK.USD.A', { start: '2025-01-01', end: '2025-12-31', frequency: 'monthly', aggregation: 'avg', formula: 'level' });
+
+// TCMB Policy & Corridor Rates
+await policyRate(); // -> number (e.g. 36)
+const tcmb = new TCMB();
+await tcmb.getPolicyRate();
+await tcmb.getOvernightRates();
+await tcmb.getLateLiquidityRates();
+await tcmb.getAllRates();
+await tcmb.getRateHistory('policy');
+
+// Sovereign Eurobonds (Ziraat Bank)
+await eurobonds('USD'); // -> EurobondData[] { isin, maturity, daysToMaturity, currency, bidPrice, bidYield, askPrice, askYield }
+const eb = new Eurobond('US900123CL22');
+await eb.getInfo();
+await eb.getHistory({ period: '1mo' }); // -> EurobondHistoryEntry[]
+
+// Domestic TL Government Bonds & DCF Risk-Free Rate
+await bonds();
+await new Bond('10Y').getYieldDecimal();
+await riskFreeRate();
+
+// Inflation (TCMB CPI) & Economic Calendar
+await new Inflation().getLatest();
+await new Inflation().calculate(100000, '2020-01', '2025-01');
+await economicCalendar({ country: 'TR', importance: 'high', period: '1w' });
+```
+
+### 8. FX, Crypto, Index, KAP, VIOP, Stock Screener
+```ts
+await new FX('USD').getCurrent(); // also 'EUR', 'gram-altin', 'ceyrek-altin', 'BRENT', etc.
+await new Crypto('BTCTRY').getCurrent();
+await new Index('XU100').getInfo();
+await getKapProvider().getDisclosures('THYAO', 5);
+await new VIOP().getStockFutures();
+await screenStocks({ template: 'high_dividend', peMax: 15 });
+```
